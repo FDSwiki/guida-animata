@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{# Sign-up page. Each field shows its own error message under it. #}
+
+{% block title %}Create account{% endblock %}
+{% block body_class %}page-auth{% endblock %}
+
+{% block content %}
+  <section class="auth-card paper">
+    <div class="brand">
+      <h1 class="brand-name">Prestami</h1>
+      <p class="brand-tagline">Lend things. Get them back.</p>
+    </div>
+
+    <form method="post" action="{{ url_for('register') }}" class="form" novalidate>
+      <div class="field {{ 'has-error' if errors.username }}">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" value="{{ username }}"
+               autocomplete="username" autocapitalize="none"
+               minlength="3" maxlength="20" pattern="[A-Za-z0-9_]+" required
+               aria-describedby="username-hint">
+        {% if errors.username %}
+          <p class="field-error" id="username-hint">{{ errors.username }}</p>
+        {% else %}
+          <p class="field-hint" id="username-hint">Your friends will find you by this name.</p>
+        {% endif %}
+      </div>
+
+      <div class="field {{ 'has-error' if errors.password }}">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password"
+               autocomplete="new-password" minlength="8" required
+               aria-describedby="password-hint">
+        {% if errors.password %}
+          <p class="field-error" id="password-hint">{{ errors.password }}</p>
+        {% else %}
+          <p class="field-hint" id="password-hint">At least 8 characters.</p>
+        {% endif %}
+      </div>
+
+      <div class="field {{ 'has-error' if errors.confirm }}">
+        <label for="confirm">Repeat password</label>
+        <input type="password" id="confirm" name="confirm"
+               autocomplete="new-password" required>
+        {% if errors.confirm %}
+          <p class="field-error">{{ errors.confirm }}</p>
+        {% endif %}
+      </div>
+
+      <button type="submit" class="button button-primary button-block">Create account</button>
+    </form>
+
+    <p class="auth-switch">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+  </section>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{# Your account: name, since when you are here, log out. #}
+
+{% block title %}Profile{% endblock %}
+
+{% block header %}
+  <header class="page-header">
+    <a href="{{ url_for('loans_list') }}" class="back-link">
+      <svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='icons/icons.svg') }}#chevron-left"></use></svg>
+      Loans
+    </a>
+    <h1 class="page-title">Profile</h1>
+  </header>
+{% endblock %}
+
+{% block content %}
+  <section class="paper profile-card">
+    <p class="profile-name">{{ g.user.username }}</p>
+    <p class="profile-since">On Prestami since {{ g.user.created_at[:10] }}</p>
+    <form method="post" action="{{ url_for('logout') }}">
+      <button type="submit" class="button button-block">Log out</button>
+    </form>
+  </section>
+{% endblock %}

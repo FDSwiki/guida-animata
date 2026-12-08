@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{#
+  "New loan" form, shown as a sheet that slides up from the bottom.
+  static/js/loan-form.js shows only the fields of the chosen category,
+  previews the photo and checks the fields before sending.
+  The server checks everything again (the browser can be bypassed).
+#}
+
+{% block title %}New loan{% endblock %}
+{% block body_class %}page-sheet{% endblock %}
+
+{% set category = values.get('category', 'object') %}
+{% set borrower_type = values.get('borrower_type', 'friend' if friends else 'name') %}
+
+{% block content %}
+  <section class="sheet paper" aria-labelledby="sheet-title">
+    <div class="sheet-handle" aria-hidden="true"></div>
+    <header class="sheet-header">
+      <a href="{{ url_for('loans_list') }}" class="sheet-cancel">Cancel</a>
+      <h1 class="sheet-title" id="sheet-title">New loan</h1>
+      <span class="sheet-spacer" aria-hidden="true"></span>
+    </header>
+
+    <form method="post" action="{{ url_for('new_loan') }}" enctype="multipart/form-data"
+          class="form" id="loan-form" novalidate>
+
+      <!-- What: object or money -->
+      <fieldset class="segments segments-form">
+        <legend class="visually-hidden">What did you lend?</legend>
+        <input type="radio" name="category" value="object" id="cat-object"
+               {% if category == 'object' %}checked{% endif %}>
+        <label for="cat-object" class="segment">
+          <svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='icons/icons.svg') }}#package"></use></svg>
+          Object
+        </label>
+        <input type="radio" name="category" value="money" id="cat-money"
+               {% if category == 'money' %}checked{% endif %}>
+        <label for="cat-money" class="segment">
+          <svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='icons/icons.svg') }}#banknote"></use></svg>
+          Money
+        </label>
+      </fieldset>
+
+      <!-- Object fields -->
+      <div class="category-fields" data-category="object">
+        <div class="field {{ 'has-error' if errors.photo }}">
+          <input type="file" id="photo" name="photo" accept="image/*" capture="environment"
+                 class="visually-hidden">
+          <label for="photo" class="photo-drop" id="photo-drop">
+            <img id="photo-preview" alt="" hidden>
+            <span class="photo-drop-text" id="photo-drop-text">
+              <svg class="icon icon-large" aria-hidden="true"><use href="{{ url_for('static', filename='icons/icons.svg') }}#camera"></use></svg>
+              <span>Take a photo</span>
+              <span class="field-hint">We'll cut it out like a sticker</span>
+            </span>
+          </label>
+          {% if errors.photo %}<p class="field-error">{{ errors.photo }}</p>{% endif %}
+        </div>
+
+        <div class="field-row">
+          <div class="field field-grow {{ 'has-error' if errors.title }}">
+            <label for="title">What</label>
+            <input type="text" id="title" name="title" value="{{ values.get('title', '') }}"
+                   maxlength="60" placeholder="Umbrella" autocomplete="off">
+            {% if errors.title %}<p class="field-error">{{ errors.title }}</p>{% endif %}
+          </div>
+          <div class="field field-small {{ 'has-error' if errors.quantity }}">
+            <label for="quantity">How many</label>
+            <input type="number" id="quantity" name="quantity" min="1" max="999" step="1"
+                   inputmode="numeric" value="{{ values.get('quantity', '1') }}">
+            {% if errors.quantity %}<p class="field-error">{{ errors.quantity }}</p>{% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- Money fields -->
+      <div class="category-fields" data-category="money">
+        <div class="field {{ 'has-error' if errors.amount }}">
+          <label for="amount">Amount</label>
+          <div class="input-prefix">
+            <span aria-hidden="true">€</span>
+            <input type="text" id="amount" name="amount" inputmode="decimal"
+                   value="{{ values.get('amount', '') }}" placeholder="20.00" autocomplete="off">
+          </div>
+          {% if errors.amount %}<p class="field-error">{{ errors.amount }}</p>{% endif %}
+        </div>
+        <div class="field">
+          <label for="reason">For what <span class="optional">optional</span></label>
+          <input type="text" id="reason" name="reason" value="{{ values.get('reason', '') }}"
+                 maxlength="60" placeholder="Pizza on Friday" autocomplete="off">
+        </div>
+      </div>
+
+      <!-- Who -->
+      <fieldset class="field {{ 'has-error' if errors.borrower }}">
+        <legend>Who has it</legend>
+        <div class="choice-row">
+          <label class="choice">
+            <input type="radio" name="borrower_type" value="friend"
+                   {% if borrower_type == 'friend' %}checked{% endif %}
+                   {% if not friends %}disabled{% endif %}>
+            A friend
+          </label>
+          <label class="choice">
+            <input type="radio" name="borrower_type" value="name"
+                   {% if borrower_type == 'name' %}checked{% endif %}>
+            Someone not on Prestami
+          </label>
+        </div>
+
+        <div class="borrower-input" data-borrower="friend">
+          <label for="friend_id" class="visually-hidden">Friend</label>
+          <select id="friend_id" name="friend_id">
+            {% for friend in friends %}
+              <option value="{{ friend.id }}"
+                      {% if values.get('friend_id') == friend.id|string %}selected{% endif %}>
+                {{ friend.username }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="borrower-input" data-borrower="name">
+          <label for="borrower_name" class="visually-hidden">Name</label>
+          <input type="text" id="borrower_name" name="borrower_name" maxlength="40"
+                 value="{{ values.get('borrower_name', '') }}" placeholder="Grandma" autocomplete="off">
+        </div>
+        {% if not friends %}
+          <p class="field-hint"><a href="{{ url_for('friends_list') }}">Add friends</a> to lend to them.</p>
+        {% endif %}
+        {% if errors.borrower %}<p class="field-error">{{ errors.borrower }}</p>{% endif %}
+      </fieldset>
+
+      <!-- When -->
+      <div class="field {{ 'has-error' if errors.due_date }}">
+        <label for="due_date">Give it back by <span class="optional">optional</span></label>
+        <input type="date" id="due_date" name="due_date" min="{{ today }}"
+               value="{{ values.get('due_date', '') }}">
+        {% if errors.due_date %}<p class="field-error">{{ errors.due_date }}</p>{% endif %}
+      </div>
+
+      <div class="field {{ 'has-error' if errors.note }}">
+        <label for="note">Note <span class="optional">optional</span></label>
+        <textarea id="note" name="note" rows="2" maxlength="200"
+                  placeholder="The red one, not the broken one">{{ values.get('note', '') }}</textarea>
+        {% if errors.note %}<p class="field-error">{{ errors.note }}</p>{% endif %}
+      </div>
+
+      <button type="submit" class="button button-primary button-block" id="save-button">
+        Save loan
+      </button>
+    </form>
+  </section>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/loan-form.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prestami · La guida</title>
+  <link rel="stylesheet" href="/guida/static/css/guida.css">
+  <script type="module" src="/guida/static/js/main.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" data-go-home>
+      <span class="brand-name">Prestami</span>
+      <span class="brand-sub">la guida all'orale</span>
+    </a>
+
+    <nav class="modes" aria-label="Modalità">
+      <button type="button" class="mode" data-mode="tour" aria-pressed="true">
+        <span class="mode-key">1</span> Percorso
+      </button>
+      <button type="button" class="mode" data-mode="live" aria-pressed="false">
+        <span class="mode-key">2</span> Dal vivo
+      </button>
+      <button type="button" class="mode" data-mode="map" aria-pressed="false">
+        <span class="mode-key">3</span> Mappa del codice
+      </button>
+      <button type="button" class="mode" data-mode="quiz" aria-pressed="false">
+        <span class="mode-key">4</span> Interrogazione
+      </button>
+    </nav>
+
+    <div class="topbar-tools">
+      <label class="area-select">
+        <span class="visually-hidden">Area</span>
+        <select id="area-filter">
+          <option value="tutte">Tutte le aree</option>
+          <option value="dati">Dati e database</option>
+          <option value="interfaccia">Interfaccia</option>
+          <option value="server">Server e logica</option>
+        </select>
+      </label>
+      <button type="button" class="tool-button" id="toggle-phone" title="Mostra o nascondi l'app">App</button>
+      <button type="button" class="tool-button" id="reset-data" title="Ricrea i dati di esempio">Ripristina dati</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <!-- Left: the real code of the project -->
+    <section class="pane code-pane" aria-label="Codice">
+      <header class="code-head">
+        <button type="button" class="file-button" id="file-button" aria-haspopup="listbox" aria-expanded="false">
+          <span class="file-path" id="file-path">Scegli un file</span>
+          <span class="file-caret" aria-hidden="true">▾</span>
+        </button>
+        <span class="code-range" id="code-range"></span>
+        <label class="focus-toggle" title="Attenua le righe fuori dal riquadro">
+          <input type="checkbox" id="focus-toggle" checked> Focus
+        </label>
+      </header>
+      <div class="file-menu" id="file-menu" role="listbox" hidden></div>
+      <div class="code-body" id="code-body" tabindex="0" aria-label="Contenuto del file"></div>
+    </section>
+
+    <!-- Middle: explanations (changes with the mode) -->
+    <section class="pane middle-pane" id="middle" aria-live="polite"></section>
+
+    <!-- Right: the real app in a phone, or the side panel of the mode -->
+    <section class="pane right-pane" id="right">
+      <div class="phone-area" id="phone-area">
+        <div class="phone-bar">
+          <button type="button" class="phone-nav" id="phone-back" title="Indietro">‹</button>
+          <span class="phone-url" id="phone-url">/</span>
+          <span class="phone-user" id="phone-user"></span>
+          <button type="button" class="phone-nav" id="phone-reload" title="Ricarica">↻</button>
+        </div>
+        <div class="phone-fit" id="phone-fit">
+          <div class="phone" id="phone">
+            <div class="phone-notch" aria-hidden="true"></div>
+            <iframe id="app-frame" src="about:blank" title="Prestami, l'app vera"></iframe>
+          </div>
+        </div>
+      </div>
+      <div class="side-panel" id="side-panel" hidden></div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>

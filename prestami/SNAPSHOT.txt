@@ -1,0 +1,3 @@
+Copy of the Prestami project, commit 02fbe97, taken on 2026-12-08.
+Do not edit these files here: change the project, then run
+python tools/sync_prestami.py <path-to-prestami>

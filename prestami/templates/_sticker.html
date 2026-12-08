@@ -1,0 +1,21 @@
+{#
+  The picture of a loan, used in lists, detail page and on the Wall.
+  - photo with removed background -> "sticker" with a white outline (CSS)
+  - photo without removed background -> photo in a white frame
+  - money -> a drawn banknote with the amount
+  - object without photo -> a paper tag with an icon
+  Expects: loan, size ('small' | 'large')
+#}
+{% if loan.photo %}
+  <img class="sticker sticker-{{ size }} {{ 'is-cut-out' if loan.photo_cut_out else 'is-framed' }}"
+       src="{{ url_for('static', filename='uploads/' ~ loan.photo) }}"
+       alt="{{ loan.title }}" loading="lazy" decoding="async">
+{% elif loan.category == 'money' %}
+  <span class="banknote banknote-{{ size }}" role="img" aria-label="{{ loan.amount_text }}">
+    <span class="banknote-amount">{{ loan.amount_text }}</span>
+  </span>
+{% else %}
+  <span class="tag-placeholder tag-placeholder-{{ size }}" role="img" aria-label="{{ loan.title }}">
+    <svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='icons/icons.svg') }}#package"></use></svg>
+  </span>
+{% endif %}

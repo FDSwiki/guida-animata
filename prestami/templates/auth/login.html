@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{# Login page. #}
+
+{% block title %}Log in{% endblock %}
+{% block body_class %}page-auth{% endblock %}
+
+{% block content %}
+  <section class="auth-card paper">
+    <div class="brand">
+      <h1 class="brand-name">Prestami</h1>
+      <p class="brand-tagline">Who has your umbrella?</p>
+    </div>
+
+    <form method="post" action="{{ url_for('login') }}" class="form" novalidate>
+      {% if error %}
+        <p class="form-error" role="alert">{{ error }}</p>
+      {% endif %}
+
+      <div class="field">
+        <label for="username">Username</label>
+        <input type="text" id="username" name="username" value="{{ username }}"
+               autocomplete="username" autocapitalize="none" required>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password"
+               autocomplete="current-password" required>
+      </div>
+
+      <button type="submit" class="button button-primary button-block">Log in</button>
+    </form>
+
+    <p class="auth-switch">New here? <a href="{{ url_for('register') }}">Create an account</a></p>
+  </section>
+{% endblock %}

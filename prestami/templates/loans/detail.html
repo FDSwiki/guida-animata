@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{#
+  One loan. The lender sees the "Mark as returned" button,
+  which works without reloading (static/js/return-loan.js).
+#}
+
+{% block title %}{{ loan.title }}{% endblock %}
+
+{% block header %}
+  <header class="page-header">
+    <a href="{{ url_for('wall') if from_wall else url_for('loans_list') }}" class="back-link">
+      <svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='icons/icons.svg') }}#chevron-left"></use></svg>
+      {{ 'Wall' if from_wall else 'Loans' }}
+    </a>
+  </header>
+{% endblock %}
+
+{% block content %}
+  <article class="detail paper {{ 'is-returned' if loan.returned_at }}" id="loan" data-loan-id="{{ loan.id }}">
+    <div class="detail-picture">
+      {% with size='large' %}{% include "_sticker.html" %}{% endwith %}
+    </div>
+
+    <h1 class="detail-title">{{ loan.title }}</h1>
+    <p class="detail-person">
+      {% if loan.i_lent %}You lent it to <strong>{{ loan.other_person }}</strong>
+      {% elif loan.i_borrowed %}<strong>{{ loan.other_person }}</strong> lent it to you
+      {# A loan between two of my friends, opened from the Wall of Shame #}
+      {% else %}<strong>{{ loan.lender_username }}</strong> lent it to <strong>{{ loan.borrower_username }}</strong>{% endif %}
+    </p>
+
+    <p class="status-pill status-{{ loan.status }} detail-status" id="loan-status"
+       {% if loan.returned_at %}hidden{% endif %}>
+      <span class="status-dot" aria-hidden="true"></span>{{ loan.status_label }}
+    </p>
+
+    <dl class="facts">
+      {% if loan.category == 'money' %}
+        <div><dt>Amount</dt><dd>{{ loan.amount_text }}</dd></div>
+      {% else %}
+        <div><dt>Quantity</dt><dd>{{ loan.quantity }}</dd></div>
+      {% endif %}
+      <div><dt>Since</dt><dd>{{ loan.created_at[:10] }}</dd></div>
+      <div><dt>Due</dt><dd>{{ loan.due_date or 'Whenever' }}</dd></div>
+      {% if loan.note %}<div class="facts-wide"><dt>Note</dt><dd>{{ loan.note }}</dd></div>{% endif %}
+    </dl>
+
+    <p class="returned-stamp" id="returned-stamp" {% if not loan.returned_at %}hidden{% endif %}>
+      Returned
+    </p>
+
+    {% if loan.i_lent and not loan.returned_at %}
+      <button type="button" class="button button-primary button-block" id="return-button">
+        <svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='icons/icons.svg') }}#check"></use></svg>
+        Mark as returned
+      </button>
+      <p class="form-error" id="return-error" role="alert" hidden>
+        Couldn't save. Check your connection and try again.
+      </p>
+    {% endif %}
+  </article>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/return-loan.js') }}"></script>
+{% endblock %}

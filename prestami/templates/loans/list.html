@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{#
+  Home page: two lists (what I lent / what I borrowed) behind a
+  segmented control, and the history of returned loans at the bottom.
+  Switching between the two lists is done by static/js/segments.js.
+#}
+
+{% block title %}Loans{% endblock %}
+
+{% block header %}
+  <header class="page-header">
+    <h1 class="page-title">Loans</h1>
+    <a href="{{ url_for('new_loan') }}" class="button button-primary button-small header-action">
+      <svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='icons/icons.svg') }}#plus"></use></svg>
+      New loan
+    </a>
+    {% include "_profile_link.html" %}
+  </header>
+{% endblock %}
+
+{% block content %}
+  <div class="segments" role="tablist" aria-label="Loans">
+    <button type="button" class="segment is-active" role="tab" id="tab-lent"
+            aria-selected="true" aria-controls="panel-lent" data-panel="lent">
+      I lent <span class="segment-count">{{ lent|length }}</span>
+    </button>
+    <button type="button" class="segment" role="tab" id="tab-borrowed"
+            aria-selected="false" aria-controls="panel-borrowed" data-panel="borrowed">
+      I borrowed <span class="segment-count">{{ borrowed|length }}</span>
+    </button>
+  </div>
+
+  <section class="paper list-card" id="panel-lent" role="tabpanel" aria-labelledby="tab-lent">
+    {% if lent %}
+      <ul class="loan-list">
+        {% for loan in lent %}{% include "_loan_row.html" %}{% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty-state">
+        <p class="empty-title">Nothing out there.</p>
+        <p>You haven't lent anything. Lucky you.</p>
+        <a href="{{ url_for('new_loan') }}" class="button button-small">Record a loan</a>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="paper list-card" id="panel-borrowed" role="tabpanel" aria-labelledby="tab-borrowed" hidden>
+    {% if borrowed %}
+      <ul class="loan-list">
+        {% for loan in borrowed %}{% include "_loan_row.html" %}{% endfor %}
+      </ul>
+    {% else %}
+      <div class="empty-state">
+        <p class="empty-title">Clean conscience.</p>
+        <p>You don't owe anything to anyone.</p>
+      </div>
+    {% endif %}
+  </section>
+
+  {% if history %}
+    <details class="history paper">
+      <summary>
+        <span>Given back</span>
+        <span class="segment-count">{{ history|length }}</span>
+      </summary>
+      <ul class="loan-list">
+        {% for loan in history %}{% include "_loan_row.html" %}{% endfor %}
+      </ul>
+    </details>
+  {% endif %}
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/segments.js') }}"></script>
+{% endblock %}

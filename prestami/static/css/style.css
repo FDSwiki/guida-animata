@@ -1,0 +1,1501 @@
+/*
+  Prestami - style sheet
+
+  The look: a cozy desk. The app is a pile of paper (kraft paper behind,
+  cream paper cards on top), written with a dark ink and a blue ballpoint.
+  All textures are real photos/scans (see static/textures/LICENSES.md).
+
+  Sections
+    1.  Fonts
+    2.  Design tokens (colors, sizes, shadows, timing)
+    3.  Base and accessibility helpers
+    4.  App frame (the phone-sized column on a wooden desk)
+    5.  Page header
+    6.  Paper surfaces
+    7.  Buttons
+    8.  Forms
+    9.  Segmented control
+    10. Loan rows and status
+    11. Stickers, banknote, tag (the picture of a loan)
+    12. Loan detail and "Returned" stamp
+    13. "New loan" sheet
+    14. Friends
+    15. Wall of Shame
+    16. Login / sign up, profile, empty states
+    17. Tab bar
+    18. Animations and reduced motion
+*/
+
+
+/* ---------------------------------------------------------------------------
+   1. Fonts (stored locally, OFL license)
+   --------------------------------------------------------------------------- */
+
+@font-face {
+  font-family: "Fraunces";
+  src: url("../fonts/fraunces-variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Nunito";
+  src: url("../fonts/nunito-variable.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Permanent Marker";
+  src: url("../fonts/permanent-marker.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+
+
+/* ---------------------------------------------------------------------------
+   2. Design tokens: change a value here and it changes everywhere
+   --------------------------------------------------------------------------- */
+
+:root {
+  /* Colors */
+  --ink: #2a2420;            /* main text, borders */
+  --ink-soft: #5e5249;       /* secondary text (7:1 on cream paper) */
+  --ink-faint: rgba(42, 36, 32, 0.14);
+  --paper: #f6efe2;          /* fallback when textures are loading */
+  --kraft: #b89a76;
+  --accent: #2e4b9b;         /* ballpoint blue: the one accent color */
+  --accent-dark: #213774;
+  --on-accent: #fbf6ec;
+  --ok: #2f6b45;             /* traffic light: only for loan status */
+  --soon: #94590a;
+  --late: #b3261e;
+
+  /* Textures */
+  --tex-paper: url("../textures/paper-cream.webp");
+  --tex-crumpled: url("../textures/paper-crumpled.webp");
+  --tex-kraft: url("../textures/paper-kraft.webp");
+  --tex-tape: url("../textures/kraft-crumpled.webp");
+  --tex-cardboard: url("../textures/cardboard.webp");
+  --tex-wall: url("../textures/wall-plaster.webp");
+  --tex-desk: url("../textures/desk-wood.webp");
+
+  /* Type */
+  --font-display: "Fraunces", Georgia, serif;
+  --font-text: "Nunito", -apple-system, system-ui, "Segoe UI", sans-serif;
+  --font-marker: "Permanent Marker", "Comic Sans MS", cursive;
+
+  /* Spacing: a 4px grid */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Shapes and depth */
+  --radius-small: 8px;
+  --radius: 12px;
+  --radius-large: 18px;
+  --border: 2px solid var(--ink);
+  --shadow-paper: 0 1px 1px rgba(42, 36, 32, 0.18), 0 8px 18px -10px rgba(60, 38, 18, 0.45);
+  --shadow-lifted: 0 2px 3px rgba(42, 36, 32, 0.2), 0 18px 30px -14px rgba(30, 18, 8, 0.6);
+  --shadow-button: 0 3px 0 var(--ink);
+
+  /* Motion */
+  --fast: 150ms;
+  --normal: 240ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --tabbar-height: 64px;
+}
+
+
+/* ---------------------------------------------------------------------------
+   3. Base and accessibility helpers
+   --------------------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+/* The page itself never scrolls or bounces: the app works like a phone
+   app, where only the middle part scrolls (see section 4). */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+/* No scrollbars anywhere (scrolling still works with finger, wheel, keys). */
+* {
+  scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-text);
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: #3b2617 var(--tex-desk) center / 900px;
+}
+
+h1, h2, h3, p {
+  margin: 0;
+}
+
+a {
+  color: var(--accent);
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* The "hidden" attribute always wins (our own display rules must not show it). */
+[hidden] {
+  display: none !important;
+}
+
+/* A clear focus ring for keyboard users (never removed). */
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Hidden on screen, still read by screen readers. */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--space-2);
+  top: -60px;
+  z-index: 100;
+  padding: var(--space-2) var(--space-4);
+  background: var(--paper);
+  border: var(--border);
+  border-radius: var(--radius-small);
+}
+
+.skip-link:focus {
+  top: var(--space-2);
+}
+
+.icon {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.icon-large {
+  width: 34px;
+  height: 34px;
+}
+
+
+/* ---------------------------------------------------------------------------
+   4. App frame: one column, as wide as a phone, lying on a wooden desk
+   --------------------------------------------------------------------------- */
+
+.app {
+  position: relative;
+  max-width: 480px;
+  height: 100vh;
+  height: 100dvh;   /* the visible height on phones, without the browser bars */
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--kraft) var(--tex-kraft) 0 0 / 420px;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25), 0 30px 60px rgba(0, 0, 0, 0.55);
+}
+
+/* The scrolling area: everything except the tab bar. */
+.scroller {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.content {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-4) var(--space-8);
+}
+
+/* On a computer the column floats on the desk, like a notebook. */
+@media (min-width: 560px) {
+  body {
+    padding: var(--space-8) 0;
+  }
+
+  .app {
+    height: calc(100dvh - 64px);
+    border-radius: var(--radius-large);
+    overflow: hidden;
+  }
+}
+
+
+/* ---------------------------------------------------------------------------
+   5. Page header: big title, actions on the right
+   --------------------------------------------------------------------------- */
+
+.page-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: calc(var(--space-5) + env(safe-area-inset-top)) var(--space-4) var(--space-3);
+}
+
+.page-title {
+  flex: 1;
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  font-variation-settings: "SOFT" 100, "WONK" 1;
+}
+
+.header-action {
+  flex-shrink: 0;
+}
+
+.profile-link {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  text-decoration: none;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  padding-right: var(--space-2);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.section-title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: var(--space-2);
+}
+
+
+/* ---------------------------------------------------------------------------
+   6. Paper surfaces: the cream sheets everything is written on
+   --------------------------------------------------------------------------- */
+
+.paper {
+  background: var(--paper) var(--tex-paper) 0 0 / 380px;
+  border-radius: var(--radius-small);
+  box-shadow: var(--shadow-paper);
+}
+
+.list-card {
+  padding: var(--space-3) var(--space-4);
+}
+
+
+/* ---------------------------------------------------------------------------
+   7. Buttons: bold outline, a solid shadow that "presses" down
+   --------------------------------------------------------------------------- */
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 48px;
+  padding: 0 var(--space-5);
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: var(--shadow-button);
+  color: var(--ink);
+  font-weight: 800;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--fast) var(--ease-out), box-shadow var(--fast) var(--ease-out),
+              background-color var(--fast);
+}
+
+.button:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.button-primary {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.button-primary:hover {
+  background: var(--accent-dark);
+}
+
+.button-small {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  font-size: 15px;
+}
+
+.button-block {
+  width: 100%;
+}
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+/* "Saving…" state: a little spinner before the text. */
+.button.is-loading::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
+}
+
+
+/* ---------------------------------------------------------------------------
+   8. Forms
+   --------------------------------------------------------------------------- */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.field label,
+.field legend {
+  font-weight: 800;
+  font-size: 15px;
+  padding: 0;
+}
+
+.optional {
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.field input:not([type="radio"]):not([type="file"]),
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: var(--space-2) var(--space-3);
+  font-size: 16px;  /* 16px stops iPhones from zooming in */
+  background: rgba(255, 253, 248, 0.75);
+  border: 2px solid var(--ink-soft);
+  border-radius: var(--radius-small);
+  transition: border-color var(--fast), box-shadow var(--fast);
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(46, 75, 155, 0.25);
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.field-hint {
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+.field-error,
+.form-error {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--late);
+}
+
+.form-error {
+  padding: var(--space-2) var(--space-3);
+  border-left: 4px solid var(--late);
+  background: rgba(255, 253, 248, 0.7);
+}
+
+.field.has-error input,
+.field.has-error select,
+.field.has-error textarea {
+  border-color: var(--late);
+}
+
+.field-row {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.field-grow {
+  flex: 1;
+}
+
+.field-small {
+  width: 104px;
+}
+
+.input-prefix {
+  position: relative;
+}
+
+.input-prefix span {
+  position: absolute;
+  left: var(--space-3);
+  top: 50%;
+  transform: translateY(-50%);
+  font-weight: 800;
+}
+
+.input-prefix input {
+  padding-left: 30px !important;
+}
+
+.choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-1) 0 var(--space-2);
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.choice input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+
+.search {
+  position: relative;
+}
+
+.search .icon {
+  position: absolute;
+  left: var(--space-3);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ink-soft);
+}
+
+.search input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--space-3) 0 44px;
+  font-size: 16px;
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--paper) var(--tex-paper) 0 0 / 380px;
+  box-shadow: var(--shadow-paper);
+}
+
+
+/* ---------------------------------------------------------------------------
+   9. Segmented control (I lent / I borrowed, Object / Money)
+   --------------------------------------------------------------------------- */
+
+.segments {
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: rgba(42, 36, 32, 0.12);
+}
+
+.segment {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  border: 2px solid transparent;
+  border-radius: var(--radius-small);
+  background: none;
+  font-weight: 800;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background-color var(--fast), color var(--fast), box-shadow var(--fast);
+}
+
+/* The chosen segment is a little card of paper with an ink outline. */
+.segment.is-active,
+.segments-form input:checked + .segment {
+  color: var(--ink);
+  border-color: var(--ink);
+  background: var(--paper) var(--tex-paper) 0 0 / 380px;
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+/* Radio buttons of the form segments: invisible but still usable. */
+.segments-form input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.segments-form input:focus-visible + .segment {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.segment-count {
+  min-width: 24px;
+  padding: 0 var(--space-2);
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 13px;
+  line-height: 22px;
+}
+
+
+/* ---------------------------------------------------------------------------
+   10. Loan rows and status
+   --------------------------------------------------------------------------- */
+
+.loan-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Rows are separated by a dashed line, like a notebook. */
+.loan-list li + li {
+  border-top: 2px dashed var(--ink-faint);
+}
+
+.loan-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 76px;
+  padding: var(--space-2) 0;
+  color: var(--ink);
+  font-weight: 400;
+  text-decoration: none;
+  transition: transform var(--fast) var(--ease-out);
+}
+
+.loan-row:active {
+  transform: scale(0.98);
+}
+
+.loan-thumb {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  flex-shrink: 0;
+}
+
+.loan-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.loan-title {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.loan-qty {
+  font-family: var(--font-text);
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+
+.loan-person {
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+
+/* Status: neutral background, the meaning is in the dot and the words. */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 2px var(--space-2);
+  border-radius: 999px;
+  background: rgba(42, 36, 32, 0.07);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-ok { color: var(--ok); }
+.status-due_soon { color: var(--soon); }
+.status-overdue { color: var(--late); }
+.status-returned { color: var(--ink-soft); }
+
+.history summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+  padding: 0 var(--space-4);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.history summary::-webkit-details-marker {
+  display: none;
+}
+
+.history .loan-list {
+  padding: 0 var(--space-4) var(--space-2);
+  opacity: 0.75;
+}
+
+
+/* ---------------------------------------------------------------------------
+   11. The picture of a loan
+   --------------------------------------------------------------------------- */
+
+/* A cut-out photo becomes a sticker: white outline + soft shadow. */
+.sticker {
+  object-fit: contain;
+}
+
+.sticker-small {
+  width: 60px;
+  height: 60px;
+}
+
+.sticker-large {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 240px;
+}
+
+.sticker.is-cut-out.sticker-small {
+  filter: drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff)
+          drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff)
+          drop-shadow(0 3px 3px rgba(30, 18, 8, 0.35));
+}
+
+.sticker.is-cut-out.sticker-large {
+  filter: drop-shadow(4px 0 0 #fff) drop-shadow(-4px 0 0 #fff)
+          drop-shadow(0 4px 0 #fff) drop-shadow(0 -4px 0 #fff)
+          drop-shadow(0 10px 12px rgba(30, 18, 8, 0.35));
+}
+
+/* A normal photo sits in a thick white frame, like a print. */
+.sticker.is-framed {
+  object-fit: cover;
+  border: 4px solid #fff;
+  border-radius: 4px;
+  box-shadow: 0 3px 6px rgba(30, 18, 8, 0.3);
+}
+
+.sticker.is-framed.sticker-large {
+  aspect-ratio: 1;
+  width: 72%;
+  border-width: 8px;
+}
+
+/* Money: a little banknote drawn with CSS. */
+.banknote {
+  display: grid;
+  place-items: center;
+  border: 2px solid #4f6b47;
+  border-radius: 4px;
+  background: #cfdcc0 var(--tex-paper) 0 0 / 200px;
+  background-blend-mode: multiply;
+  box-shadow: inset 0 0 0 3px #cfdcc0, inset 0 0 0 4px #6d8a63, 0 3px 4px rgba(30, 18, 8, 0.3);
+  color: #2c4127;
+  font-family: var(--font-display);
+  font-weight: 800;
+  transform: rotate(-4deg);
+}
+
+.banknote-small {
+  width: 58px;
+  height: 36px;
+  font-size: 12px;
+}
+
+.banknote-large {
+  width: 220px;
+  height: 120px;
+  font-size: 34px;
+  margin: var(--space-6) auto;
+}
+
+/* Object without photo: a kraft luggage tag with an icon. */
+.tag-placeholder {
+  display: grid;
+  place-items: center;
+  background: var(--kraft) var(--tex-tape) 0 0 / 160px;
+  color: var(--ink);
+  clip-path: polygon(22% 0, 100% 0, 100% 100%, 22% 100%, 0 50%);
+  filter: drop-shadow(0 2px 2px rgba(30, 18, 8, 0.3));
+}
+
+.tag-placeholder-small {
+  width: 56px;
+  height: 40px;
+  padding-left: 10px;
+}
+
+.tag-placeholder-large {
+  width: 180px;
+  height: 120px;
+  margin: var(--space-6) auto;
+  padding-left: 30px;
+}
+
+.tag-placeholder-large .icon {
+  width: 44px;
+  height: 44px;
+}
+
+
+/* ---------------------------------------------------------------------------
+   12. Loan detail and the "Returned" stamp
+   --------------------------------------------------------------------------- */
+
+.detail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-5);
+}
+
+.detail-picture {
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+  padding: var(--space-2) 0 var(--space-4);
+}
+
+.detail-title {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.detail-person {
+  font-size: 17px;
+}
+
+.detail-status {
+  align-self: flex-start;
+  font-size: 15px;
+  padding: var(--space-1) var(--space-3);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: var(--space-3);
+  margin: var(--space-2) 0 var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 2px dashed var(--ink-faint);
+  border-bottom: 2px dashed var(--ink-faint);
+}
+
+.facts dt {
+  font-size: 13px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.facts-wide {
+  grid-column: 1 / -1;
+}
+
+.returned-stamp {
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  padding: var(--space-1) var(--space-4);
+  border: 4px solid var(--ok);
+  border-radius: var(--radius-small);
+  color: var(--ok);
+  font-family: var(--font-marker);
+  font-size: 40px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  opacity: 0.88;
+  pointer-events: none;
+}
+
+.just-returned .returned-stamp {
+  animation: stamp 260ms var(--ease-out);
+}
+
+.detail.is-returned .detail-picture {
+  filter: saturate(0.6);
+}
+
+
+/* ---------------------------------------------------------------------------
+   13. "New loan" sheet: slides up over the desk
+   --------------------------------------------------------------------------- */
+
+.page-sheet .app {
+  background: rgba(20, 12, 6, 0.55);
+}
+
+/* The sheet covers the page like a modal: no tab bar under it. */
+.page-sheet .tabbar {
+  display: none;
+}
+
+.category-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.page-sheet .content {
+  justify-content: flex-end;
+  padding: calc(var(--space-6) + env(safe-area-inset-top)) 0 0;
+}
+
+.sheet {
+  padding: var(--space-2) var(--space-4) calc(var(--space-8) + env(safe-area-inset-bottom));
+  border-radius: var(--radius-large) var(--radius-large) 0 0;
+  box-shadow: var(--shadow-lifted);
+  animation: sheet-up var(--normal) var(--ease-out);
+}
+
+.sheet-handle {
+  width: 44px;
+  height: 5px;
+  margin: 0 auto var(--space-2);
+  border-radius: 3px;
+  background: var(--ink-faint);
+}
+
+.sheet-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  margin-bottom: var(--space-4);
+}
+
+.sheet-cancel {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.sheet-title {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.photo-drop {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 190px;
+  border: 2px dashed var(--ink-soft);
+  border-radius: var(--radius);
+  background: rgba(184, 154, 118, 0.25);
+  cursor: pointer;
+  overflow: hidden;
+  font-weight: 800 !important;
+  transition: border-color var(--fast), background-color var(--fast);
+}
+
+.photo-drop:hover {
+  border-color: var(--accent);
+}
+
+.photo-drop-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  text-align: center;
+}
+
+.photo-drop img {
+  position: absolute;
+  inset: var(--space-3);
+  width: calc(100% - 24px);
+  height: calc(100% - 24px);
+  object-fit: contain;
+}
+
+.photo-drop.has-photo .photo-drop-text {
+  visibility: hidden;
+}
+
+.photo-drop.has-photo {
+  border-style: solid;
+}
+
+#photo:focus-visible + .photo-drop {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+
+/* ---------------------------------------------------------------------------
+   14. Friends
+   --------------------------------------------------------------------------- */
+
+.people {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.people li + li {
+  border-top: 2px dashed var(--ink-faint);
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 64px;
+}
+
+.person-name {
+  flex: 1;
+  font-weight: 800;
+  font-size: 17px;
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border: var(--border);
+  border-radius: 50%;
+  background: var(--kraft) var(--tex-tape) 0 0 / 120px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 19px;
+  color: var(--ink);
+}
+
+.avatar-small {
+  width: 38px;
+  height: 38px;
+  font-size: 17px;
+}
+
+.button.is-friend {
+  background: transparent;
+  box-shadow: none;
+  border-color: var(--ink-faint);
+  color: var(--ok);
+}
+
+.button.is-friend.is-confirming {
+  border-color: var(--late);
+  color: var(--late);
+}
+
+.empty-note {
+  color: var(--ink-soft);
+  padding: var(--space-2) 0;
+}
+
+
+/* ---------------------------------------------------------------------------
+   15. Wall of Shame: a real wall, notes hung with tape
+   --------------------------------------------------------------------------- */
+
+.page-wall .app {
+  background: #9a8b7c var(--tex-wall) center top / 700px;
+}
+
+/* The title is written on a strip of paper taped to the wall. */
+.page-header-wall .page-title {
+  flex: 0 1 auto;
+  margin-right: auto;
+  padding: var(--space-1) var(--space-4) var(--space-2);
+  background: var(--paper) var(--tex-paper) 0 0 / 380px;
+  box-shadow: var(--shadow-lifted);
+  transform: rotate(-2deg);
+}
+
+.page-wall .profile-link .avatar {
+  box-shadow: var(--shadow-paper);
+}
+
+/* The sign with your record, on a piece of cardboard. */
+.wall-sign {
+  align-self: center;
+  max-width: 92%;
+  padding: var(--space-3) var(--space-5);
+  background: #b98d4b var(--tex-cardboard) 0 0 / 300px;
+  border-radius: 3px;
+  box-shadow: var(--shadow-lifted);
+  text-align: center;
+  transform: rotate(1.5deg);
+}
+
+.wall-sign-main {
+  font-family: var(--font-marker);
+  font-size: 20px;
+  line-height: 1.3;
+}
+
+.wall-sign-main strong {
+  font-weight: 400;
+  font-size: 28px;
+  color: var(--late);
+}
+
+.wall-sign-sub {
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.wall-grid {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-4) var(--space-1) 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-8) var(--space-4);
+}
+
+/* One note: crumpled paper, slightly crooked (--tilt comes from the server). */
+.wall-note {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-3) var(--space-4);
+  background: var(--paper) var(--tex-crumpled) center / 260px;
+  box-shadow: var(--shadow-lifted);
+  transform: rotate(var(--tilt, 0deg));
+  transition: transform var(--normal) var(--ease-out);
+}
+
+.wall-note:hover {
+  transform: rotate(0deg) scale(1.03);
+}
+
+.wall-note:active {
+  transform: rotate(0deg) scale(0.97);
+}
+
+/* The whole note is a link to the loan page. */
+.wall-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  color: inherit;
+  font-weight: inherit;
+  text-decoration: none;
+}
+
+/* A strip of masking tape with torn ends. */
+.tape {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  width: 78px;
+  height: 26px;
+  background: var(--tex-tape) center / 120px;
+  opacity: 0.88;
+  box-shadow: 0 1px 2px rgba(30, 18, 8, 0.25);
+  transform: translateX(-50%) rotate(-4deg);
+  clip-path: polygon(3% 8%, 9% 0, 15% 10%, 22% 2%, 30% 8%, 38% 0, 46% 6%, 54% 0, 62% 8%,
+                     70% 1%, 78% 9%, 86% 2%, 93% 8%, 100% 0, 97% 50%, 100% 100%, 92% 92%,
+                     84% 100%, 76% 91%, 68% 99%, 60% 92%, 52% 100%, 44% 93%, 36% 100%,
+                     28% 92%, 20% 99%, 12% 91%, 5% 100%, 0 94%, 3% 50%);
+}
+
+.wall-note:nth-child(even) .tape {
+  transform: translateX(-50%) rotate(5deg);
+}
+
+.wall-picture {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 112px;
+}
+
+.wall-picture .sticker-small {
+  width: 100%;
+  height: 112px;
+}
+
+.wall-picture .banknote-small {
+  width: 100px;
+  height: 58px;
+  font-size: 18px;
+}
+
+.wall-picture .tag-placeholder-small {
+  width: 96px;
+  height: 66px;
+  padding-left: 18px;
+}
+
+.wall-caption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  line-height: 1.25;
+}
+
+.wall-what {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 17px;
+}
+
+.wall-who {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.wall-late {
+  margin-top: var(--space-1);
+  font-family: var(--font-marker);
+  font-size: 19px;
+  color: var(--late);
+  transform: rotate(-3deg);
+}
+
+.wall-empty {
+  align-self: center;
+  margin-top: var(--space-8);
+  padding: var(--space-6);
+  background: var(--paper) var(--tex-crumpled) center / 260px;
+  box-shadow: var(--shadow-lifted);
+  text-align: center;
+  transform: rotate(-1.5deg);
+}
+
+.wall-empty-title {
+  font-family: var(--font-marker);
+  font-size: 24px;
+}
+
+/* On a computer, the wall gets wider and shows three notes per row. */
+@media (min-width: 800px) {
+  .page-wall .app {
+    max-width: 760px;
+  }
+
+  .wall-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding-inline: var(--space-6);
+  }
+}
+
+
+/* ---------------------------------------------------------------------------
+   16. Login / sign up, profile, empty states
+   --------------------------------------------------------------------------- */
+
+.page-auth .content {
+  justify-content: center;
+  padding-top: calc(var(--space-8) + env(safe-area-inset-top));
+}
+
+.auth-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: var(--space-8) var(--space-5) var(--space-6);
+  box-shadow: var(--shadow-lifted);
+}
+
+.brand {
+  text-align: center;
+}
+
+.brand-name {
+  font-family: var(--font-display);
+  font-size: 56px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variation-settings: "SOFT" 100, "WONK" 1;
+}
+
+.brand-tagline {
+  margin-top: var(--space-2);
+  font-family: var(--font-marker);
+  font-size: 20px;
+  color: var(--accent);
+  transform: rotate(-2deg);
+}
+
+.auth-switch {
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.profile-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-5);
+}
+
+.profile-name {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 800;
+}
+
+.profile-since {
+  color: var(--ink-soft);
+  margin-bottom: var(--space-4);
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-2);
+  text-align: center;
+  color: var(--ink-soft);
+}
+
+.empty-title,
+.empty-state .display {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.empty-state .button {
+  margin-top: var(--space-2);
+}
+
+
+/* ---------------------------------------------------------------------------
+   17. Tab bar: a strip of cardboard at the bottom
+   --------------------------------------------------------------------------- */
+
+.tabbar {
+  flex-shrink: 0;
+  position: relative;
+  z-index: 10;
+  display: flex;
+  justify-content: space-around;
+  min-height: var(--tabbar-height);
+  padding: var(--space-1) var(--space-2) calc(var(--space-1) + env(safe-area-inset-bottom));
+  background: #b98d4b var(--tex-cardboard) 0 0 / 300px;
+  border-top: var(--border);
+  box-shadow: 0 -6px 16px -8px rgba(30, 18, 8, 0.45);
+}
+
+.tab {
+  position: relative;
+  isolation: isolate;   /* keeps the paper label (::before) behind the icon */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 80px;
+  min-height: 52px;
+  color: rgba(42, 36, 32, 0.78);
+  font-size: 13px;
+  font-weight: 800;
+  text-decoration: none;
+  transition: color var(--fast), transform var(--fast) var(--ease-out);
+}
+
+.tab:active {
+  transform: scale(0.94);
+}
+
+/* The current tab: a cream paper label stuck on the cardboard,
+   sticking out above the bar like the tab of a notebook divider. */
+.tab.is-active {
+  color: var(--ink);
+}
+
+.tab.is-active::before {
+  content: "";
+  position: absolute;
+  inset: -12px 4px 2px;
+  z-index: -1;
+  background: var(--paper) var(--tex-paper) 0 0 / 300px;
+  border: var(--border);
+  border-radius: var(--radius) var(--radius) var(--radius-small) var(--radius-small);
+  box-shadow: 0 3px 0 var(--ink);
+  transform: rotate(-2deg);
+  animation: tab-stick var(--normal) var(--ease-out);
+}
+
+.tab.is-active .icon {
+  stroke-width: 2.5;
+  transform: translateY(-5px);
+}
+
+.tab.is-active span {
+  transform: translateY(-4px);
+}
+
+
+/* ---------------------------------------------------------------------------
+   18. Animations (all of them switch off with "reduce motion")
+   --------------------------------------------------------------------------- */
+
+@keyframes sheet-up {
+  from { transform: translateY(48px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes stamp {
+  from { transform: translate(-50%, -50%) rotate(-12deg) scale(1.8); opacity: 0; }
+  to { transform: translate(-50%, -50%) rotate(-12deg) scale(1); opacity: 0.88; }
+}
+
+@keyframes pop-in {
+  from { transform: scale(0.96); opacity: 0.4; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes shake {
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+/* The label is "pressed" onto the cardboard when a tab opens. */
+@keyframes tab-stick {
+  from { transform: rotate(-8deg) scale(0.7); opacity: 0; }
+  to { transform: rotate(-2deg) scale(1); opacity: 1; }
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.pop-in {
+  animation: pop-in var(--normal) var(--ease-out);
+}
+
+.shake {
+  animation: shake 300ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

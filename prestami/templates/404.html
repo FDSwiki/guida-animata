@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{# Page shown when a URL does not exist (or a loan is not yours). #}
+
+{% block title %}Not found{% endblock %}
+
+{% block content %}
+  <section class="empty-state">
+    <h1 class="display">Lost, like that umbrella.</h1>
+    <p>This page does not exist, or it is not yours to see.</p>
+    <a class="button" href="{{ url_for('index') }}">Back home</a>
+  </section>
+{% endblock %}

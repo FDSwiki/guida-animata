@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{#
+  Friends page: a search box and the list of everybody on Prestami.
+  Adding or removing a friend happens without reloading (static/js/friends.js).
+#}
+
+{% block title %}Friends{% endblock %}
+
+{% macro person_row(person, is_friend) %}
+  <li class="person" data-name="{{ person.username|lower }}">
+    <span class="avatar" aria-hidden="true">{{ person.username[0]|upper }}</span>
+    <span class="person-name">{{ person.username }}</span>
+    <button type="button"
+            class="button button-small {{ 'is-friend' if is_friend else 'button-primary' }}"
+            data-user-id="{{ person.id }}"
+            data-is-friend="{{ 'true' if is_friend else 'false' }}"
+            aria-label="{{ ('Remove ' if is_friend else 'Add ') ~ person.username }}">
+      {{ 'Friends' if is_friend else 'Add' }}
+    </button>
+  </li>
+{% endmacro %}
+
+{% block header %}
+  <header class="page-header">
+    <h1 class="page-title">Friends</h1>
+    {% include "_profile_link.html" %}
+  </header>
+{% endblock %}
+
+{% block content %}
+  <div class="search">
+    <label for="friend-search" class="visually-hidden">Search people</label>
+    <svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='icons/icons.svg') }}#search"></use></svg>
+    <input type="search" id="friend-search" placeholder="Search people" autocomplete="off">
+  </div>
+
+  <section class="paper list-card" aria-labelledby="friends-heading">
+    <h2 class="section-title" id="friends-heading">Your friends</h2>
+    <p class="empty-note" id="friends-empty" {% if friends %}hidden{% endif %}>No friends yet. Add someone below, it's instant.</p>
+    <ul class="people" id="friends-list">
+      {% for person in friends %}{{ person_row(person, true) }}{% endfor %}
+    </ul>
+  </section>
+
+  <section class="paper list-card" aria-labelledby="others-heading">
+    <h2 class="section-title" id="others-heading">Everyone else</h2>
+    <p class="empty-note" id="others-empty" {% if others %}hidden{% endif %}>You're friends with everybody. Impressive.</p>
+    <ul class="people" id="others-list">
+      {% for person in others %}{{ person_row(person, false) }}{% endfor %}
+    </ul>
+  </section>
+
+  <p class="empty-note" id="search-empty" hidden>Nobody with that name.</p>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/friends.js') }}"></script>
+{% endblock %}

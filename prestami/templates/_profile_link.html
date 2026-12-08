@@ -1,0 +1,4 @@
+{# Round button in the top-right corner of the main pages, opens the profile. #}
+<a href="{{ url_for('profile') }}" class="profile-link" aria-label="Your profile">
+  <span class="avatar avatar-small" aria-hidden="true">{{ g.user.username[0]|upper }}</span>
+</a>

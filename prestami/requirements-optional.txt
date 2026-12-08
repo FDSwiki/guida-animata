@@ -1,0 +1,3 @@
+# Optional: automatic background removal for loan photos.
+# The first run downloads an AI model (needs internet).
+rembg[cpu]>=2.0

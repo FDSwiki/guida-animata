@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+# The demo database and the photos uploaded while trying the app
+prestami/instance/
+prestami/static/uploads/*
+!prestami/static/uploads/seed_*
+!prestami/static/uploads/SEED_LICENSES.md
+!prestami/static/uploads/.gitkeep

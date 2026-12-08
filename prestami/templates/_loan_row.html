@@ -1,0 +1,21 @@
+{# One loan in a list. Expects: loan #}
+<li>
+  <a class="loan-row" href="{{ url_for('loan_detail', loan_id=loan.id) }}"
+     data-loan-id="{{ loan.id }}">
+    <span class="loan-thumb">{% with size='small' %}{% include "_sticker.html" %}{% endwith %}</span>
+    <span class="loan-text">
+      <span class="loan-title">
+        {{ loan.amount_text if loan.category == 'money' else loan.title }}
+        {%- if loan.quantity and loan.quantity > 1 %} <span class="loan-qty">×{{ loan.quantity }}</span>{% endif %}
+      </span>
+      <span class="loan-person">{{ 'to' if loan.i_lent else 'from' }} {{ loan.other_person }}</span>
+    </span>
+    {% if loan.returned_at %}
+      <span class="status-pill status-returned">Returned</span>
+    {% else %}
+      <span class="status-pill status-{{ loan.status }}">
+        <span class="status-dot" aria-hidden="true"></span>{{ loan.status_label }}
+      </span>
+    {% endif %}
+  </a>
+</li>

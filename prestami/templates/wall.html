@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{#
+  The Wall of Shame: a real-looking wall where every overdue loan
+  hangs on a piece of paper, slightly crooked, with tape on top.
+  The rotation of each note comes from the server (item.tilt).
+#}
+
+{% block title %}Wall of Shame{% endblock %}
+{% block body_class %}page-wall{% endblock %}
+
+{% block header %}
+  <header class="page-header page-header-wall">
+    <h1 class="page-title">Wall of Shame</h1>
+    {% include "_profile_link.html" %}
+  </header>
+{% endblock %}
+
+{% block content %}
+  <section class="wall-sign" aria-label="Your record">
+    <p class="wall-sign-main">
+      {% if stats.lent_total %}
+        <strong>{{ stats.returned_total }}</strong> of <strong>{{ stats.lent_total }}</strong>
+        things came back to you
+      {% else %}
+        You haven't lent anything yet
+      {% endif %}
+    </p>
+    {% if stats.most_reliable %}
+      <p class="wall-sign-sub">Most reliable friend: <strong>{{ stats.most_reliable }}</strong></p>
+    {% endif %}
+  </section>
+
+  {% if items %}
+    <ul class="wall-grid">
+      {% for loan in items %}
+        <li class="wall-note" style="--tilt: {{ loan.tilt }}deg">
+          <span class="tape" aria-hidden="true"></span>
+          {# The whole note is a link to the loan page; back=wall tells it where to go back. #}
+          <a class="wall-link" href="{{ url_for('loan_detail', loan_id=loan.id, back='wall') }}">
+            <div class="wall-picture">
+              {% with size='small' %}{% include "_sticker.html" %}{% endwith %}
+            </div>
+            <p class="wall-caption">
+              <span class="wall-what">{{ loan.amount_text if loan.category == 'money' else loan.title }}</span>
+              <span class="wall-who">{{ loan.borrower_display }} has it</span>
+              <span class="wall-late">{{ loan.days_late }} {{ 'day' if loan.days_late == 1 else 'days' }} late</span>
+            </p>
+            <span class="visually-hidden">Lent by {{ loan.lender_name }}.</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="wall-empty">
+      <p class="wall-empty-title">The wall is clean.</p>
+      <p>Everybody gives things back on time. Suspicious.</p>
+    </div>
+  {% endif %}
+{% endblock %}

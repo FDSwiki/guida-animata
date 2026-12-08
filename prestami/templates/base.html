@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<!--
+  Base layout: every page extends this file.
+  It contains the <head>, the page header and the bottom tab bar.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Prestami: keep track of the things you lend to your friends.">
+  <meta name="theme-color" content="#2b2621">
+  <title>{% block title %}Prestami{% endblock %} · Prestami</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="app">
+
+    {# Only this part scrolls: the tab bar below never moves. #}
+    <div class="scroller">
+      {% block header %}{% endblock %}
+
+      <main class="content" id="main">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+
+    {% if g.user %}
+      {% set tab = active_tab|default('') %}
+      <nav class="tabbar" aria-label="Main">
+        <a href="{{ url_for('loans_list') }}" class="tab {{ 'is-active' if tab == 'loans' }}"
+           {% if tab == 'loans' %}aria-current="page"{% endif %}>
+          <svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='icons/icons.svg') }}#hand-coins"></use></svg>
+          <span>Loans</span>
+        </a>
+        <a href="{{ url_for('friends_list') }}" class="tab {{ 'is-active' if tab == 'friends' }}"
+           {% if tab == 'friends' %}aria-current="page"{% endif %}>
+          <svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='icons/icons.svg') }}#users"></use></svg>
+          <span>Friends</span>
+        </a>
+        <a href="{{ url_for('wall') }}" class="tab {{ 'is-active' if tab == 'wall' }}"
+           {% if tab == 'wall' %}aria-current="page"{% endif %}>
+          <svg class="icon" aria-hidden="true"><use href="{{ url_for('static', filename='icons/icons.svg') }}#frame"></use></svg>
+          <span>Wall</span>
+        </a>
+      </nav>
+    {% endif %}
+
+  </div>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
