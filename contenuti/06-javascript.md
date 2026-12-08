@@ -27,6 +27,8 @@ gli attributi `onclick` nell'HTML; noi teniamo il JavaScript **separato** dall'H
 code: static/js/segments.js | const segments = | showPanel("borrowed");
 mark: document.querySelectorAll(".segment[data-panel]") ;; segment.classList.toggle("is-active", isActive); ;; segment.addEventListener("click", function () { ;; history.replaceState(null, "", "#" + segment.dataset.panel); ;; if (location.hash === "#borrowed") {
 flow: browser > js > browser
+on-browser: templates/loans/list.html | <div class="segments" role="tablist" aria-label="Loans"> | </div>
+on-js: static/js/segments.js | segment.addEventListener("click", function () { | +3
 app: /loans
 highlight: .segments
 login: fede
@@ -59,6 +61,8 @@ choice is saved in the URL hash with history.replaceState, so a reload keeps the
 code: static/js/loan-form.js | const form = document.getElementById("loan-form"); | showBorrowerInput();
 mark: form.querySelector("input[name=category]:checked").value ;; group.hidden = group.dataset.category !== category; ;; form.addEventListener("change", function (event) { ;; if (event.target.name === "category") {
 flow: browser > js > browser
+on-browser: templates/loans/new.html | <fieldset class="segments segments-form"> | </fieldset>
+on-js: static/js/loan-form.js | form.addEventListener("change", function (event) { | +7
 app: /loans/new
 highlight: .segments-form
 login: fede
@@ -166,6 +170,8 @@ removal takes a few seconds and we don't want a double submit.
 code: static/js/friends.js | const searchInput = | searchEmpty.hidden = visibleCount > 0;
 mark: searchInput.addEventListener("input", function () { ;; row.dataset.name.includes(text) ;; row.hidden = !matches;
 flow: browser > js > browser
+on-browser: templates/friends.html | <div class="search"> | </div>
+on-js: static/js/friends.js | searchInput.addEventListener("input", function () { | searchEmpty.hidden = visibleCount > 0;
 app: /friends
 highlight: .search
 login: fede
@@ -189,6 +195,10 @@ nothing matches. It works on the page only, without calling the server.
 code: static/js/friends.js | // One listener on the whole page | button.disabled = false;
 mark: document.addEventListener("click", async function (event) { ;; event.target.closest("button[data-user-id]") ;; const response = await fetch( ;; if (!response.ok) { ;; const result = await response.json(); ;; } finally {
 flow: browser > js > flask > db > js > browser
+on-browser: templates/friends.html | {% macro person_row(person, is_friend) %} | {% endmacro %}
+on-js: static/js/friends.js | const response = await fetch( | const result = await response.json();
+on-flask: app.py | @app.route("/friends/<int:user_id>/add", methods=["POST"]) | +2
+on-db: app.py | def add_friend(user_id): > db.execute("INSERT OR IGNORE | db.commit()
 app: /friends
 highlight: .people
 login: fede
@@ -263,6 +273,11 @@ innerHTML.
 code: static/js/return-loan.js | const returnButton = | returnButton.disabled = false;
 mark: if (returnButton) { ;; headers: { "Accept": "application/json" }, ;; if (!response.ok || !result.ok) { ;; loan.classList.add("is-returned", "just-returned"); ;; document.getElementById("returned-stamp").hidden = false;
 flow: browser > js > flask > python > db > js > browser
+on-browser: templates/loans/detail.html | id="return-button" | </button>
+on-js: static/js/return-loan.js | const response = await fetch( | });
+on-flask: app.py | @app.route("/loans/<int:loan_id>/return", methods=["POST"]) | +2
+on-python: app.py | def return_loan(loan_id): > loan = get_visible_loan(loan_id) | return jsonify(ok=False, error="Only the lender can do this."), 403
+on-db: app.py | db.execute("UPDATE loans SET returned_at = ? WHERE id = ?" | db.commit()
 app: /loans/2
 highlight: #return-button
 login: fede

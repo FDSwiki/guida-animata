@@ -16,6 +16,11 @@ impiatta: mette i dati dentro l'HTML. Il piatto torna al tavolo e il browser lo 
 code: app.py | Prestami - keep track | Run it with:
 mark: Accounts ;; Loans ;; Friends ;; Wall ;; Errors
 flow: browser > flask > python > db > jinja > browser
+on-browser: templates/base.html | <a href="{{ url_for('loans_list') }}" | +3
+on-flask: app.py | @app.route("/loans") | +2
+on-python: app.py | def loans_list(): > loans = [describe_loan(row, today, me) for row in rows] | +2
+on-db: app.py | def loans_list(): > rows = get_db().execute( | ).fetchall()
+on-jinja: templates/loans/list.html | id="panel-lent" | </section>
 app: /loans
 login: fede
 

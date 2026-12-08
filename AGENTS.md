@@ -95,6 +95,9 @@ is large, not needed, and the app works without it: photos just get a white fram
   after the line containing A". The last part can be `+N` (N lines after the first).
 - Optional meta: `mark: text ;; text` (lines to highlight), `app: /path` (page shown in the phone),
   `highlight: css-selector`, `login: fede|none`, `flow: browser > js > flask > python > db > jinja`.
+- Every circle named in `flow:` needs an `on-<circle>: file | first | last` line (for example
+  `on-db: app.py | def login(): > user = get_db().execute( | ).fetchone()`): it is the code shown
+  when the student clicks that circle. `--check` fails if one is missing.
 - Callouts: `:::orale`, `:::risposta`, `:::metafora`, `:::paradigma`, `:::corso`, `:::oltre`,
   `:::trappola`, `:::nota`, each closed by `:::`.
 - `domande.md`: oral questions (`## question`, `area:`, `code:`, a `:::risposta` block in English,

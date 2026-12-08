@@ -40,6 +40,9 @@ create_app lets the tests use the same app with a temporary database.
 code: app.py | @app.route("/") | return redirect(url_for("login"))
 mark: @app.route("/") ;; url_for("loans_list")
 flow: browser > flask > python > browser
+on-browser: app.py | def index(): > return redirect(url_for("loans_list")) | +1
+on-flask: app.py | @app.route("/") | +1
+on-python: app.py | def index(): > if g.user: | +1
 app: /
 login: fede
 
@@ -69,6 +72,10 @@ function name, never by hand.
 code: app.py | @app.route("/register", methods=["GET", "POST"]) | return render_template("auth/register.html"
 mark: if request.method == "POST": ;; request.form.get("username", "").strip() ;; generate_password_hash(password) ;; session["user_id"] = cursor.lastrowid ;; return redirect(url_for("loans_list"))
 flow: browser > flask > python > db > browser
+on-browser: templates/auth/register.html | <form method="post" | </form>
+on-flask: app.py | @app.route("/register", methods=["GET", "POST"]) | +1
+on-python: app.py | def register(): > if request.method == "POST": | errors = validate_registration(username, password, confirm)
+on-db: app.py | def register(): > if not errors: | db.commit()
 app: /register
 highlight: form
 login: none
@@ -140,6 +147,10 @@ checks the same rules, but the server always checks again.
 code: app.py | @app.route("/login", methods=["GET", "POST"]) | return render_template("auth/login.html"
 mark: check_password_hash(user["password_hash"], password) ;; error = "Wrong username or password." ;; session.clear() ;; session["user_id"] = user["id"]
 flow: browser > flask > python > db > browser
+on-browser: templates/auth/login.html | <form method="post" | </form>
+on-flask: app.py | @app.route("/login", methods=["GET", "POST"]) | +1
+on-python: app.py | def login(): > # Same message for both cases | return redirect(url_for("loans_list"))
+on-db: app.py | def login(): > user = get_db().execute( | ).fetchone()
 app: /login
 highlight: .auth-card
 login: none
@@ -183,6 +194,10 @@ secret key, so it cannot be tampered with.
 code: app.py | @app.before_request | ).fetchone()
 mark: @app.before_request ;; session.get("user_id") ;; g.user = None
 flow: browser > flask > db > python
+on-browser: templates/base.html | <a href="{{ url_for('loans_list') }}" | +3
+on-flask: app.py | @app.before_request | +1
+on-python: app.py | def load_logged_in_user(): > user_id = session.get("user_id") | g.user = None
+on-db: app.py | def load_logged_in_user(): > g.user = get_db().execute( | ).fetchone()
 
 `@app.before_request` registra una funzione che Flask esegue **prima di ogni richiesta**, qualunque
 rotta sia.
@@ -205,6 +220,9 @@ user into g.user, or sets it to None. Every route and every template can then ch
 code: app.py | def login_required(view): | return wrapped_view
 mark: @functools.wraps(view) ;; if g.user is None: ;; return jsonify(ok=False, error="Please log in again."), 401 ;; return view(*args, **kwargs)
 flow: browser > flask > python > browser
+on-browser: templates/base.html | <a href="{{ url_for('loans_list') }}" | +3
+on-flask: app.py | @app.route("/loans") | +2
+on-python: app.py | def wrapped_view(*args, **kwargs): | return view(*args, **kwargs)
 app: /profile
 login: fede
 
@@ -264,6 +282,11 @@ login_required and reads the user from g.
 code: app.py | @app.route("/loans") | history=[loan for loan in loans > )
 mark: LOAN_QUERY + " WHERE loans.lender_id = ? OR loans.borrower_id = ?" ;; loans = [describe_loan(row, today, me) for row in rows] ;; lent=sort_open_loans(
 flow: browser > flask > python > db > jinja > browser
+on-browser: templates/base.html | <a href="{{ url_for('loans_list') }}" | +3
+on-flask: app.py | @app.route("/loans") | +2
+on-python: app.py | def loans_list(): > loans = [describe_loan(row, today, me) for row in rows] | +2
+on-db: app.py | def loans_list(): > rows = get_db().execute( | ).fetchall()
+on-jinja: templates/loans/list.html | id="panel-lent" | </section>
 app: /loans
 highlight: .segments
 login: fede
@@ -297,6 +320,10 @@ three lists to the Jinja template.
 code: app.py | @app.route("/loans/new", methods=["GET", "POST"]) | errors=errors, today=date.today().isoformat())
 mark: validate_loan_form(request.form, friend_ids, date.today()) ;; upload = request.files.get("photo") ;; save_photo(upload, app.config["UPLOAD_FOLDER"]) ;; except PhotoError as problem: ;; values = request.form
 flow: browser > flask > python > db > browser
+on-browser: templates/loans/new.html | <form method="post" action="{{ url_for('new_loan') }}" | id="loan-form" novalidate>
+on-flask: app.py | @app.route("/loans/new", methods=["GET", "POST"]) | +2
+on-python: app.py | def new_loan(): > values, errors = validate_loan_form( | errors["photo"] = str(problem)
+on-db: app.py | def new_loan(): > db = get_db() | db.commit()
 app: /loans/new
 highlight: #loan-form
 login: fede
@@ -358,6 +385,11 @@ if both people are my friends, the same rule as the Wall of Shame. Anyone else g
 code: app.py | @app.route("/loans/<int:loan_id>") | active_tab="wall" if from_wall else "loans")
 mark: <int:loan_id> ;; request.args.get("back") == "wall"
 flow: browser > flask > python > db > jinja > browser
+on-browser: templates/_loan_row.html | url_for('loan_detail', loan_id=loan.id) | +0
+on-flask: app.py | @app.route("/loans/<int:loan_id>") | +2
+on-python: app.py | def get_visible_loan(loan_id): > me = g.user["id"] | return describe_loan(row, date.today(), me)
+on-db: app.py | def get_visible_loan(loan_id): > row = get_db().execute(LOAN_QUERY | +0
+on-jinja: templates/loans/detail.html | <article class="detail paper | <h1 class="detail-title">
 app: /loans/1
 highlight: .detail
 login: fede
@@ -379,6 +411,11 @@ back=wall makes the back link return to the wall.
 code: app.py | @app.route("/loans/<int:loan_id>/return", methods=["POST"]) | return jsonify(ok=True, returned_at=returned_at)
 mark: if not loan["i_lent"]: ;; if loan["returned_at"] is None: ;; UPDATE loans SET returned_at = ? WHERE id = ? ;; return jsonify(ok=True, returned_at=returned_at)
 flow: browser > js > flask > python > db > js > browser
+on-browser: templates/loans/detail.html | id="return-button" | </button>
+on-js: static/js/return-loan.js | const response = await fetch( | });
+on-flask: app.py | @app.route("/loans/<int:loan_id>/return", methods=["POST"]) | +2
+on-python: app.py | def return_loan(loan_id): > loan = get_visible_loan(loan_id) | return jsonify(ok=False, error="Only the lender can do this."), 403
+on-db: app.py | db.execute("UPDATE loans SET returned_at = ? WHERE id = ?" | db.commit()
 app: /loans/2
 highlight: #return-button
 login: fede
@@ -411,6 +448,10 @@ first date.
 code: app.py | @app.route("/friends") | return jsonify(ok=True, is_friend=True)
 mark: if person["id"] not in friend_ids ;; if user_id == g.user["id"]: ;; abort(404)
 flow: browser > js > flask > db > js > browser
+on-browser: templates/friends.html | {% macro person_row(person, is_friend) %} | {% endmacro %}
+on-js: static/js/friends.js | const response = await fetch( | const result = await response.json();
+on-flask: app.py | @app.route("/friends/<int:user_id>/add", methods=["POST"]) | +2
+on-db: app.py | def add_friend(user_id): > db.execute("INSERT OR IGNORE | db.commit()
 app: /friends
 highlight: .people
 login: fede

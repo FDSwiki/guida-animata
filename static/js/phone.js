@@ -15,11 +15,12 @@ const fit = document.getElementById("phone-fit");
 const urlLabel = document.getElementById("phone-url");
 const userLabel = document.getElementById("phone-user");
 
-const PHONE_WIDTH = 408;
 const PHONE_HEIGHT = 860;
 
 let pendingHighlight = null;
 let loadWaiters = [];
+// The page the phone is loading right now (null when nothing is loading).
+let targetPath = null;
 
 const SPOTLIGHT_CSS = `
   .guida-hl {
@@ -37,9 +38,14 @@ const SPOTLIGHT_CSS = `
   @keyframes guida-pulse { 50% { outline-color: #b3261e; outline-offset: 9px; } }
 `;
 
+/* The phone is as big as the available HEIGHT allows (never wider than
+   the real size). The width follows from it and never feeds back: the size
+   only changes when the window is resized, not when the page changes. */
 function fitPhone() {
-  const scale = Math.min(1, fit.clientHeight / PHONE_HEIGHT, (area.clientWidth || PHONE_WIDTH) / PHONE_WIDTH);
-  area.style.setProperty("--phone-scale", Math.max(0.45, scale).toFixed(3));
+  const scale = Math.max(0.45, Math.min(1, fit.clientHeight / PHONE_HEIGHT)).toFixed(3);
+  if (area.style.getPropertyValue("--phone-scale") !== scale) {
+    area.style.setProperty("--phone-scale", scale);
+  }
 }
 
 function currentPath() {
@@ -52,6 +58,7 @@ function currentPath() {
 }
 
 function onLoad() {
+  targetPath = null;
   phone.classList.remove("is-loading");
   const path = currentPath();
   urlLabel.textContent = path || "/";
@@ -123,9 +130,13 @@ export async function ensureLogin(login) {
 /* Open a screen of the app (if given) and highlight an element (if given). */
 export async function showInApp(path, selector, force) {
   pendingHighlight = selector || null;
-  if (path && (force || path !== currentPath())) {
+  // Compare with the page being loaded, if any: otherwise a quick back-and-forth
+  // between steps would leave the phone on the wrong page.
+  const shownOrComing = targetPath !== null ? targetPath : currentPath();
+  if (path && (force || path !== shownOrComing)) {
     phone.classList.add("is-loading");
     const loaded = waitForLoad();
+    targetPath = path;
     frame.contentWindow.location.href = path;
     await loaded;
   } else if (force) {
@@ -141,7 +152,7 @@ export function reloadApp() {
 }
 
 export function initPhone() {
-  new ResizeObserver(fitPhone).observe(area);
+  new ResizeObserver(fitPhone).observe(fit);
   window.addEventListener("resize", fitPhone);
   fitPhone();
   frame.addEventListener("load", onLoad);

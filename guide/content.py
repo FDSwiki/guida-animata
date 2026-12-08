@@ -228,7 +228,7 @@ def markdown(text):
 # Chapters and questions
 # ---------------------------------------------------------------------------
 
-META = re.compile(r"^([a-z]+):\s*(.*)$")
+META = re.compile(r"^([a-z][a-z-]*):\s*(.*)$")
 
 
 def split_meta(block):
@@ -258,6 +258,16 @@ def build_step(heading, block, project_dir, cache, where):
             if unknown:
                 raise ContentError(f"flow: unknown nodes {unknown}")
             step["flow"] = nodes
+            # Each circle of the flow can be clicked: "on-flask: app.py | ... | ..."
+            # says which code it shows. Every circle needs one.
+            step["nodes"] = {}
+            for node in dict.fromkeys(nodes):
+                if f"on-{node}" not in meta:
+                    raise ContentError(f"flow: missing 'on-{node}:' (the code shown when {node} is clicked)")
+                step["nodes"][node] = resolve_code(project_dir, meta[f"on-{node}"], cache)
+        extra = [key for key in meta if key.startswith("on-") and key[3:] not in step.get("flow", [])]
+        if extra:
+            raise ContentError(f"{extra}: not in this step's flow")
     except ContentError as problem:
         raise ContentError(f"{where} «{heading}»: {problem}")
     for key in ("app", "highlight", "login", "area", "tags", "slide"):

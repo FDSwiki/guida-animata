@@ -471,33 +471,58 @@ h1, h2, h3, h4, p { margin: 0; }
   position: relative;
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  margin: 0 0 14px;
+  margin: 0 0 6px;
   padding: 10px 6px 8px;
   border-radius: 12px;
   background: rgba(42, 36, 32, 0.05);
 }
-.flow-track { position: absolute; left: 8%; right: 8%; top: 26px; height: 2px; background: repeating-linear-gradient(90deg, var(--ink-soft) 0 6px, transparent 6px 11px); opacity: 0.4; }
-.flow-node { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10.5px; font-weight: 800; color: var(--ink-soft); opacity: 0.45; transition: opacity 300ms, transform 300ms var(--ease); }
-.flow-dot {
-  display: grid; place-items: center;
-  width: 32px; height: 32px; border-radius: 50%;
-  border: 2px solid var(--ink);
-  background: #fffaf1;
-  font-size: 11px; font-weight: 900; color: var(--ink);
-  transition: background 300ms, color 300ms;
+/* The lane covers the six columns exactly: positions are percentages of it. */
+.flow-lane { position: absolute; left: 6px; right: 6px; top: 26px; height: 0; }
+.flow-track {
+  position: absolute; left: calc(100% / 12); right: calc(100% / 12); top: -1px; height: 2px;
+  background: repeating-linear-gradient(90deg, rgba(42, 36, 32, 0.35) 0 6px, transparent 6px 11px);
 }
-.flow-node.is-on { opacity: 1; }
-.flow-node.is-on .flow-dot { background: var(--ink); color: var(--paper); }
-.flow-node.is-hot { transform: translateY(-3px); }
-.flow-node.is-hot .flow-dot { background: var(--marker); color: var(--ink); box-shadow: 0 0 0 5px rgba(255, 214, 102, 0.35); }
 .flow-runner {
-  position: absolute; top: 21px; left: 0; z-index: 2;
+  position: absolute; top: -6px; left: 0; z-index: 3;
   width: 12px; height: 12px; margin-left: -6px;
   border-radius: 50%;
   background: var(--late);
   box-shadow: 0 0 0 4px rgba(179, 38, 30, 0.2);
   opacity: 0;
+  transition: opacity 250ms;
+  pointer-events: none;
 }
+.flow-runner.is-visible { opacity: 1; }
+.flow-node {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 0; border: 0; background: none;
+  font: inherit; font-size: 10.5px; font-weight: 800; color: #a3978a;
+  transition: transform 250ms var(--ease), color 250ms;
+}
+/* Opaque circles: the dashed track never shows through them. */
+.flow-dot {
+  display: grid; place-items: center;
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 2px solid #c8bcae;
+  background: #f8f2e7;
+  font-size: 11px; font-weight: 900; color: #a3978a;
+  letter-spacing: -0.2px;
+  transition: background 250ms, color 250ms, border-color 250ms, box-shadow 250ms;
+}
+.flow-node[data-node="browser"] .flow-dot { font-size: 8.5px; letter-spacing: -0.6px; }
+.flow-node.is-on { color: var(--ink-soft); }
+.flow-node.is-on .flow-dot { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+.flow-node.is-hot { transform: translateY(-3px); }
+.flow-node.is-hot .flow-dot { border-color: var(--ink); background: var(--marker); color: var(--ink); box-shadow: 0 0 0 5px rgba(255, 214, 102, 0.45); }
+.flow-node:not(:disabled) { cursor: pointer; }
+.flow-node:not(:disabled):hover .flow-dot { box-shadow: 0 0 0 4px rgba(46, 75, 155, 0.25); }
+.flow-node:disabled { cursor: default; }
+.flow-node.is-picked .flow-name { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.flow-node.is-picked .flow-dot { outline: 2px solid var(--accent); outline-offset: 3px; }
+.flow-node:focus-visible { outline: none; }
+.flow-node:focus-visible .flow-dot { outline: 3px solid var(--accent); outline-offset: 3px; }
+.flow-hint { margin: 0 0 14px; font-size: 12px; color: var(--ink-soft); text-align: center; }
 
 /* ------------------------------------------------------------- live mode */
 
@@ -625,10 +650,10 @@ h1, h2, h3, h4, p { margin: 0; }
 /* -------------------------------------------------------------- the phone */
 
 .right-pane { display: flex; flex-direction: column; min-height: 0; }
-.phone-area { height: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.phone-area { height: 100%; width: calc(408px * var(--phone-scale, 1)); display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .phone-bar {
   display: flex; align-items: center; gap: 8px;
-  width: 100%;
+  width: 100%; min-width: 0; overflow: hidden;
   padding: 5px 6px;
   border-radius: 12px;
   background: rgba(20, 12, 6, 0.55);
@@ -638,7 +663,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .phone-nav { width: 30px; height: 30px; border: 0; border-radius: 8px; background: rgba(255, 255, 255, 0.1); color: #fff; font-size: 18px; line-height: 1; }
 .phone-nav:hover { background: rgba(255, 255, 255, 0.2); }
 .phone-url { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-code); font-size: 12px; }
-.phone-user { padding: 1px 8px; border-radius: 999px; background: var(--marker); color: var(--ink); font-size: 11px; font-weight: 900; }
+.phone-user { flex: none; white-space: nowrap; padding: 1px 8px; border-radius: 999px; background: var(--marker); color: var(--ink); font-size: 11px; font-weight: 900; }
 .phone-user:empty { display: none; }
 .phone-fit { flex: 1; min-height: 0; width: calc(408px * var(--phone-scale, 1)); position: relative; }
 .phone {

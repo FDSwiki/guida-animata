@@ -13,6 +13,7 @@ tutto com'era.
 code: templates/loans/detail.html | {% if loan.i_lent and not loan.returned_at %} | {% endif %}
 mark: id="return-button" ;; role="alert" hidden
 flow: browser
+on-browser: templates/loans/detail.html | {% if loan.i_lent and not loan.returned_at %} | {% endif %}
 app: /loans/2
 highlight: #return-button
 login: fede
@@ -33,6 +34,8 @@ loan. The article carries the loan id in a data attribute for the JavaScript.
 code: static/js/return-loan.js | returnButton.addEventListener("click", async function () { | });
 mark: returnButton.disabled = true; ;; await fetch("/loans/" + loan.dataset.loanId + "/return", {
 flow: browser > js
+on-browser: templates/loans/detail.html | id="return-button" | </button>
+on-js: static/js/return-loan.js | returnButton.addEventListener("click", async function () { | returnButton.disabled = true;
 app: /loans/2
 highlight: #return-button
 login: fede
@@ -53,6 +56,9 @@ attribute and sends a POST request with fetch, asking for JSON.
 code: app.py | @app.before_request | ).fetchone()
 mark: session.get("user_id")
 flow: js > flask > db
+on-js: static/js/return-loan.js | const response = await fetch( | });
+on-flask: app.py | @app.before_request | +1
+on-db: app.py | def load_logged_in_user(): > g.user = get_db().execute( | ).fetchone()
 app: /loans/2
 login: fede
 
@@ -74,6 +80,9 @@ to the return_loan route with loan_id equal to 2.
 code: app.py | @app.route("/loans/<int:loan_id>/return", methods=["POST"]) | return jsonify(ok=True, returned_at=returned_at)
 mark: loan = get_visible_loan(loan_id) ;; if not loan["i_lent"]: ;; db.execute("UPDATE loans SET returned_at = ? WHERE id = ?", (returned_at, loan_id)) ;; db.commit()
 flow: flask > python > db
+on-flask: app.py | @app.route("/loans/<int:loan_id>/return", methods=["POST"]) | +2
+on-python: app.py | def return_loan(loan_id): > loan = get_visible_loan(loan_id) | return jsonify(ok=False, error="Only the lender can do this."), 403
+on-db: app.py | db.execute("UPDATE loans SET returned_at = ? WHERE id = ?" | db.commit()
 app: /loans/2
 login: fede
 
@@ -96,6 +105,8 @@ returns JSON.
 code: schema.sql | CREATE TABLE loans | );
 mark: returned_at   TEXT
 flow: python > db
+on-python: app.py | def return_loan(loan_id): > returned_at = datetime.now() | +1
+on-db: schema.sql | returned_at   TEXT | +0
 app: /loans/2
 login: fede
 
@@ -121,6 +132,9 @@ code.
 code: static/js/return-loan.js | // Trust the answer only if the server really says ok: true. | returnButton.hidden = true;
 mark: const result = await response.json(); ;; if (!response.ok || !result.ok) { ;; loan.classList.add("is-returned", "just-returned");
 flow: flask > js > browser
+on-browser: static/js/return-loan.js | loan.classList.add("is-returned", "just-returned"); | returnButton.hidden = true;
+on-js: static/js/return-loan.js | const result = await response.json(); | +3
+on-flask: app.py | return jsonify(ok=True, returned_at=returned_at) | +0
 app: /loans/2
 login: fede
 
@@ -142,6 +156,7 @@ without reloading the page.
 ## 7. Il CSS fa cadere il timbro
 code: static/css/style.css | .just-returned .returned-stamp { | }
 flow: browser
+on-browser: static/css/style.css | .just-returned .returned-stamp { | }
 app: /loans/2
 highlight: .detail
 login: fede

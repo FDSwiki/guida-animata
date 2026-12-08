@@ -5,7 +5,7 @@
 */
 
 import { showCode } from "./codeview.js";
-import { flowHtml, playFlow } from "./flow.js";
+import { clearPick, flowHtml, onFlowPick, playFlow } from "./flow.js";
 import { ensureLogin, showInApp } from "./phone.js";
 import { areaChip, content, matchesArea, rangeLabel, save, store } from "./state.js";
 
@@ -90,7 +90,7 @@ function renderStep(chapter, index) {
 
   middle.innerHTML = `
     <div class="middle-scroll">
-      ${step.flow ? flowHtml() : ""}
+      ${step.flow ? flowHtml(Object.keys(step.nodes || {})) : ""}
       <div class="enter">
         <p class="eyebrow">Cap. ${number} · ${chapter.title} · passo ${index + 1} di ${chapter.steps.length}</p>
         <h1 class="step-title">${step.title}</h1>
@@ -111,7 +111,13 @@ function renderStep(chapter, index) {
   bindChapterButtons(chapter);
 
   const where = middle.querySelector("[data-show-code]");
-  if (where) where.addEventListener("click", function () { showCode(step.code.file, step.code); });
+  if (where) where.addEventListener("click", function () { clearPick(middle); showCode(step.code.file, step.code); });
+
+  // Click a circle of the flow: show the code of that part of the journey.
+  onFlowPick(middle, function (node) {
+    const code = step.nodes[node];
+    showCode(code.file, code, { flash: true });
+  });
 
   if (step.code) showCode(step.code.file, step.code);
   if (step.flow) requestAnimationFrame(function () { playFlow(middle, step.flow); });
@@ -121,9 +127,13 @@ function renderStep(chapter, index) {
   save();
 }
 
+let appRun = 0;
+
 async function updateApp(step) {
   if (!step.app && !step.highlight && !step.login) return;
+  const run = ++appRun;
   const changed = await ensureLogin(step.login);
+  if (run !== appRun) return;  // the user already moved to another step
   await showInApp(step.app || (changed ? "/" : null), step.highlight, changed);
 }
 

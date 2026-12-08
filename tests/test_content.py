@@ -54,3 +54,19 @@ def test_ambiguous_anchor_is_rejected():
 def test_missing_anchor_is_rejected():
     with pytest.raises(ContentError):
         resolve_code(PROJECT_DIR, "app.py | this line does not exist anywhere | +1", {})
+
+
+def test_every_flow_circle_has_its_code():
+    for chapter in load_chapters(CONTENT, PROJECT_DIR):
+        for step in chapter["steps"]:
+            if "flow" in step:
+                assert set(step["nodes"]) == set(step["flow"]), step["title"]
+
+
+def test_a_circle_without_code_is_rejected(tmp_path):
+    (tmp_path / "01-x.md").write_text(
+        "# X\narea: tutti\nsummary: s\n\n## Step\ncode: app.py | @app.route(\"/\") | +1\n"
+        "flow: browser > flask\non-flask: app.py | @app.route(\"/\") | +1\n\ntext\n",
+        encoding="utf-8")
+    with pytest.raises(ContentError, match="on-browser"):
+        load_chapters(tmp_path, PROJECT_DIR)

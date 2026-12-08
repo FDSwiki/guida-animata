@@ -5,7 +5,7 @@
 */
 
 import { loadSource, showCode } from "./codeview.js";
-import { flowHtml, playFlow } from "./flow.js";
+import { flowHtml, onFlowPick, playFlow, setClickable } from "./flow.js";
 import { escapeHtml, save, store } from "./state.js";
 
 const middle = document.getElementById("middle");
@@ -28,6 +28,38 @@ function sequenceOf(event) {
   return ["browser", event.kind === "fetch" ? "js" : null, "flask", "python",
     event.sql.length ? "db" : null, event.templates.length ? "jinja" : null, "browser"]
     .filter(Boolean);
+}
+
+/* The code behind each circle of the flow, for one recorded request. */
+async function showNode(event, node) {
+  const source = event.source;
+  const fetchFile = event.kind === "fetch" ? FETCH_SOURCES[event.endpoint] : null;
+  if (fetchFile && (node === "js" || node === "browser")) return openFetchSource(fetchFile);
+  if ((node === "browser" || node === "jinja") && event.templates.length) {
+    return showCode("templates/" + event.templates[0], null, { flash: true });
+  }
+  if (!source) return;
+  if (node === "flask" || node === "browser") {
+    // The decorators: @app.route(...) says which address calls this function.
+    const lines = (await loadSource(source.file)).text.split("\n");
+    let end = source.start;
+    while (end < source.end && !lines[end - 1].trim().startsWith("def ")) end++;
+    return showCode(source.file, { start: source.start, end: end }, { flash: true });
+  }
+  if (node === "python") return showCode(source.file, { start: source.start, end: source.end });
+  if (node === "db") {
+    const withCaller = event.sql.filter(function (query) { return query.caller; });
+    // Prefer the route's own query (the last one: an UPDATE after its SELECT),
+    // then the first one after the "who is logged in" lookup.
+    const inRoute = withCaller.filter(function (query) { return query.caller.function === source.function; });
+    const afterLogin = withCaller.filter(function (query) { return query.caller.function !== "load_logged_in_user"; });
+    const query = inRoute[inRoute.length - 1] || afterLogin[0] || withCaller[0];
+    if (query) showCode(query.caller.file, { start: query.caller.line, end: query.caller.line }, { flash: true });
+  }
+}
+
+function selectedEvent() {
+  return events.find(function (event) { return event.id === selectedId; });
 }
 
 function eventHtml(event) {
@@ -84,7 +116,7 @@ function render() {
   const list = events.slice().reverse();
   middle.innerHTML = `
     <div class="middle-scroll">
-      ${flowHtml()}
+      ${flowHtml(selectedEvent() ? sequenceOf(selectedEvent()) : [])}
       <p class="live-intro">Usa l'app nel telefono: ogni volta che il browser chiede qualcosa al
         server compare qui una scheda. Tocca una riga per vederla nel codice.</p>
       <div class="live-tools">
@@ -95,6 +127,10 @@ function render() {
       ${list.length ? `<ol class="event-list">${list.map(eventHtml).join("")}</ol>`
         : `<div class="empty-live"><strong>Ancora niente.</strong>Tocca qualcosa nell'app: apri un prestito, aggiungi un amico, segna un prestito come restituito.</div>`}
     </div>`;
+  onFlowPick(middle, function (node) {
+    const event = selectedEvent();
+    if (event) showNode(event, node);
+  });
   middle.querySelector("#follow").addEventListener("change", function (event) {
     store.follow = event.target.checked;
     save();
@@ -120,6 +156,12 @@ function onClick(event) {
     middle.querySelectorAll(".event").forEach(function (item) {
       item.classList.toggle("is-selected", item === card);
     });
+    // The flow now shows (and opens the code of) the request you picked.
+    const picked = selectedEvent();
+    if (picked && !event.target.closest("[data-code], [data-fetch]")) {
+      setClickable(middle, sequenceOf(picked));
+      playFlow(middle, sequenceOf(picked));
+    }
   }
   const fetchLink = event.target.closest("[data-fetch]");
   if (fetchLink) { openFetchSource(fetchLink.dataset.fetch); return; }
